@@ -15,3 +15,19 @@ Al final de `index.html`, en el bloque **DATOS PARA EDITAR**:
 ## Publicar
 
 Sirve tal cual en GitHub Pages, Vercel o Netlify (sitio estático, sin build).
+
+## Fórmula Ari (`/juego/`)
+
+Juego de carreras 3D de monoplazas para el navegador. Equipos, pilotos, circuitos y marcas son ficticios.
+
+- **Abrirlo:** necesita un servidor web, no funciona con doble clic en el archivo. En local: `python3 -m http.server` y entrar a `http://localhost:8000/juego/`.
+- **Sin compilación ni dependencias externas:** three.js y las tipografías están en `juego/vendor` y `juego/fonts`, con sus licencias.
+- **Modos:** carrera, clasificación, contrarreloj con fantasma y campeonato de tres fechas.
+- **Controles:** teclado, mando o pantalla táctil. La lista completa está en el menú del juego.
+
+| Archivo | Contenido |
+| --- | --- |
+| `js/data.js`, `js/circuits.js` | Equipos, pilotos, neumáticos, dificultad y circuitos |
+| `js/track.js`, `js/physics.js`, `js/race.js` | Geometría de la pista, física del auto, rivales y reglas |
+| `js/gfx.js`, `js/world.js`, `js/carmodel.js`, `js/effects.js`, `js/textures.js` | Render, escenario, autos y efectos |
+| `js/audio.js`, `js/input.js`, `js/hud.js`, `js/main.js` | Sonido, controles, interfaz y bucle principal |

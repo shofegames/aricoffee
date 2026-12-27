@@ -1,0 +1,37 @@
+// Interfaz de carrera estilo transmisión.
+import { clamp, fmtTime, mod, lerp } from './util.js';
+import { TEAMS, TYRES } from './data.js';
+const $ = i => document.getElementById(i);
+export class Hud {
+  constructor() { this.rows = new Map(); this.acc = 0; this.tach = $('tach').getContext('2d'); this.map = $('map').getContext('2d'); }
+  init(race, track) {
+    this.race = race; $('rows').textContent = ''; this.rows.clear(); $('radio').classList.remove('on'); $('msg').classList.remove('on'); for (const i of [0, 1, 2]) $('s' + i).className = '';
+    for (const c of race.cars) { const e = document.createElement('div'); e.className = 'rw' + (c.me ? ' me' : ''); const b = document.createElement('b'), i = document.createElement('i'), m = document.createElement('em'), s = document.createElement('span'), u = document.createElement('u'); i.style.background = TEAMS[c.team].c[c.team === 0 || c.team === 6 || c.team === 8 ? 2 : 0]; m.textContent = c.code; e.append(b, i, m, s, u); $('rows').append(e); this.rows.set(c.id, { e, b, s, u }); }
+    const B = track.box, W = 360, H = 260, k = Math.min((W - 30) / (B.x1 - B.x0), (H - 30) / (B.z1 - B.z0)); this.mk = (x, z) => [15 + (x - B.x0) * k, (H - (B.z1 - B.z0) * k) / 2 + (z - B.z0) * k]; const bg = (this.bg = document.createElement('canvas')); bg.width = W; bg.height = H; const g = bg.getContext('2d'); g.lineJoin = 'round'; const P = () => { g.beginPath(); for (let i = 0; i < track.N; i += 4) { const q = this.mk(track.x[i], track.z[i]); i ? g.lineTo(...q) : g.moveTo(...q); } g.closePath(); g.stroke(); }; g.strokeStyle = 'rgba(29,16,10,.85)'; g.lineWidth = 13; P(); g.strokeStyle = '#f6e7d6'; g.lineWidth = 5; P(); g.strokeStyle = '#37c26a'; g.lineWidth = 5; for (const z of track.drs) { g.beginPath(); for (let s = 0; s < mod(z.off - z.on, track.L); s += 12) { const q = track.at(z.on + s, 0), r = this.mk(q.x, q.z); s ? g.lineTo(...r) : g.moveTo(...r); } g.stroke(); } const q = this.mk(track.x[0], track.z[0]); g.fillStyle = '#f26a2e'; g.fillRect(q[0] - 2, q[1] - 9, 4, 18); this.track = track;
+  }
+  msg(t, s = '', d = 2.4) { const m = $('msg'); m.textContent = t; if (s) { const e = document.createElement('small'); e.textContent = s; m.append(e); } m.classList.add('on'); clearTimeout(this.mt); this.mt = setTimeout(() => m.classList.remove('on'), d * 1000); }
+  radio(t) { $('radioT').textContent = t; $('radio').classList.add('on'); clearTimeout(this.rt); this.rt = setTimeout(() => $('radio').classList.remove('on'), 5200); }
+  lights(n) { const l = $('lights'); l.classList.toggle('on', n > 0); [...l.children].forEach((e, i) => e.classList.toggle('r', i < n)); }
+  update(dt, st) {
+    const r = this.race, c = r.me; $('speed').textContent = Math.round(c.v * 3.6); $('gear').textContent = r.state === 'grid' || c.v < 0.5 ? (r.state === 'grid' ? '1' : 'N') : c.vx < -0.5 ? 'R' : c.gear; this.tachDraw(c);
+    this.acc += dt; if (this.acc < 0.085) return; this.acc = 0; const T = this.track, race = r.mode === 'race';
+    $('tower').style.display = race ? '' : 'none'; if (race) this.tower(r, c, st.small); const lead = r.order[0]; $('tLap').textContent = `Vuelta ${clamp(lead.lap + 1, 1, r.laps)}/${r.laps}`;
+    const cur = r.state === 'grid' || c.lap < 0 ? 0 : r.t - c.lapStart, ln = $('lapNow'); ln.textContent = c.lap < 0 && !race ? 'Lanzada' : fmtTime(Math.floor(cur * 10) / 10).slice(0, -2); ln.className = 'lap-now' + (c.invalid ? ' bad' : ''); $('lapLast').textContent = fmtTime(c.lastLap); $('lapBest').textContent = fmtTime(c.bestLap);
+    const w = r.env.wet, rn = r.env.rain; $('wxT').textContent = rn > 0.45 ? 'Lluvia fuerte' : rn > 0.12 ? 'Lluvia' : w > 0.12 ? 'Pista mojada' : 'Pista seca'; $('wxV').textContent = w > 0.05 ? `Agua ${Math.round(w * 100)} %` : `${r.env.air} °C`;
+    // neumáticos: color por temperatura, altura por desgaste
+    const Y = TYRES[c.tyre]; for (let i = 0; i < 4; i++) { const d = c.temp[i] - Y.t0, k = clamp(Math.abs(d) / 42), e = $('w' + i); e.style.background = d < 0 ? `color-mix(in srgb,#37c26a,#3f8cff ${k * 100}%)` : `color-mix(in srgb,#37c26a,#ff3b20 ${k * 100}%)`; e.style.clipPath = `inset(${clamp(c.wear[i]) * 78}% 0 0 0)`; } $('tyName').textContent = Y.name; $('tyName').style.color = Y.col; $('tyWear').textContent = `Vida ${Math.round((1 - clamp(c.wearMax)) * 100)} %`; $('wing').style.background = c.dmg > 0.5 ? '#ff3b20' : c.dmg > 0.12 ? '#f5c518' : '#37c26a';
+    const p = $('pitInfo'); p.textContent = !race ? `Combustible ${c.fuel.toFixed(0)} kg` : c.pit ? 'En boxes' : c.pitReq ? `Box: ${TYRES[c.next || r.choose(c)].name}` : st.touch ? 'Tocá Box para parar' : 'P para entrar a boxes'; p.className = c.pitReq ? 'on' : '';
+    $('ersB').style.width = (c.bat / 4e6) * 100 + '%'; $('ersM').textContent = c.deploying && st.boost ? 'ERS a fondo' : ['Recarga', 'ERS normal', 'ERS ataque'][c.ersMode]; $('ersM').parentNode.classList.toggle('on', !!(st.boost && c.deploying)); const can = r.drsState(c); $('drs').className = 'drs' + (c.drs ? ' on' : can ? ' can' : '');
+    const f = $('flag'), F = r.flag && c.fin ? 'c' : r.vsc ? 'v' : r.yellow && Math.abs(T.rel(r.yellow.s - r.sOf(c))) < 900 ? 'y' : r.blue ? 'b' : ''; f.className = 'flag ' + F; f.textContent = { v: 'VSC · Reducí la velocidad', y: 'Bandera amarilla', b: 'Bandera azul', c: 'Meta' }[F] || '';
+    if (c.cur) for (const i of [0, 1, 2]) { const q = c.cur[i]; $('s' + i).className = q && (i < c.curSec || (c.curSec === 0 && cur < 4)) ? q.col : ''; }
+    const g = this.map; g.clearRect(0, 0, 360, 260); g.drawImage(this.bg, 0, 0); const dot = (o, R, col, ring) => { const q = this.mk(o.x, o.z); g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = ring; g.stroke(); }; for (const o of r.cars) if (!o.me && !o.gone) dot(o, 5.5, TEAMS[o.team].c[0], '#f6e7d6'); if (st.ghost) dot(st.ghost, 6, '#7fd4ff', '#fff'); dot(c, 9, '#f26a2e', '#1d100a');
+  }
+  tower(r, c, small) {
+    const n = r.order.length, max = small ? 7 : 20; let a = 0; if (n > max) a = clamp(c.pos - 1 - (max >> 1), 0, n - max); $('rows').style.height = Math.min(n, max) * 1.655 + 'em';
+    r.order.forEach((o, i) => { const q = this.rows.get(o.id), v = i >= a && i < a + max; q.e.style.visibility = v ? '' : 'hidden'; q.e.style.transform = `translateY(${(i - a) * 100}%)`; q.b.textContent = i + 1; const g = o.out ? 'OUT' : o.pit ? 'BOX' : i === 0 ? 'Líder' : o.lapped > 0 && !o.fin ? `+${o.lapped} v.` : '+' + o.intv.toFixed(o.intv < 100 ? 1 : 0); q.s.textContent = r.state === 'grid' ? '' : g; q.e.classList.toggle('off', o.out); if (q.t !== o.tyre) { q.t = o.tyre; q.u.textContent = o.tyre; q.u.style.borderColor = TYRES[o.tyre].col; } });
+  }
+  tachDraw(c) {
+    const g = this.tach, W = 440, R = 204, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, k = clamp((c.rpm - 3500) / 9000); g.clearRect(0, 0, W, W); g.beginPath(); g.arc(220, 220, 216, 0, 7); g.fillStyle = 'rgba(29,16,10,.8)'; g.fill(); g.lineWidth = 17; const N = 44; for (let i = 0; i < N; i++) { const t = i / N, a = lerp(a0, a1, t), on = t < k; g.beginPath(); g.arc(220, 220, R - 12, a, a + 0.078); g.strokeStyle = on ? (t > 0.92 ? '#7a5cff' : t > 0.8 ? '#ff3b20' : t > 0.62 ? '#f26a2e' : '#f6e7d6') : '#4a3322'; g.stroke(); }
+    g.lineWidth = 9; g.beginPath(); g.arc(220, 220, 168, Math.PI * 0.76, lerp(Math.PI * 0.76, Math.PI * 1.45, c.thr)); g.strokeStyle = '#37c26a'; g.stroke(); g.beginPath(); g.arc(220, 220, 168, Math.PI * 2.24, lerp(Math.PI * 2.24, Math.PI * 1.55, c.brk), true); g.strokeStyle = '#ff3b20'; g.stroke();
+  }
+}

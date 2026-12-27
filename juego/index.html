@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fórmula Ari</title>
+<meta name="claude:search" content="Fórmula Ari: juego de carreras de monoplazas en 3D para el navegador, con tres circuitos originales, veinte coches y equipos ficticios. Se corre un gran premio, una clasificación, una contrarreloj o un campeonato, con boxes, neumáticos, DRS, batería híbrida, lluvia y daños. Teclado, mando o pantalla táctil. Estética café, crema y naranja de Ari's Coffee.">
+<meta name="description" content="Fórmula Ari: carreras de monoplazas en 3D, gratis y en el navegador, de Ari's Coffee.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d100a">
+<link rel="stylesheet" href="css/juego.css">
+</head>
+<body class="is-menu">
+<canvas id="view" aria-label="Vista de la carrera en 3D"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div class="tower" id="tower"><div class="tower-h"><b id="tLap">Vuelta 1/5</b><span id="tInt">Intervalo</span></div><div id="rows"></div></div>
+  <div class="flag" id="flag"></div>
+  <div class="lap" id="lapbox">
+    <div class="lap-now" id="lapNow">0:00.0</div>
+    <div class="secs"><i id="s0"></i><i id="s1"></i><i id="s2"></i></div>
+    <div class="lap-r"><span>Última</span><b id="lapLast">-:--.---</b></div>
+    <div class="lap-r"><span>Mejor</span><b id="lapBest">-:--.---</b></div>
+    <div class="lap-r"><span id="wxT">Pista seca</span><b id="wxV">24 °C</b></div>
+  </div>
+  <canvas id="map" width="360" height="260"></canvas>
+  <div class="tyres" id="tyres">
+    <div class="ty-car"><i id="w0"></i><i id="w1"></i><i id="w2"></i><i id="w3"></i><u id="wing"></u></div>
+    <div class="ty-t"><b id="tyName">Medio</b><span id="tyWear">100 %</span><span id="pitInfo">Boxes: P</span></div>
+  </div>
+  <div class="dash" id="dash">
+    <canvas id="tach" width="440" height="440"></canvas>
+    <div class="gear" id="gear">N</div><div class="spd"><b id="speed">0</b> km/h</div>
+    <div class="ers"><span id="ersM">ERS 2</span><div><i id="ersB"></i></div></div>
+    <div class="drs" id="drs">DRS</div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="radio" id="radio"><b>Radio</b><span id="radioT"></span></div>
+  <div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="fps" id="fps"></div>
+</div>
+
+<div id="touch" aria-label="Controles táctiles">
+  <div class="stick" id="stick"><i id="knob"></i></div>
+  <button class="ped brk" id="tBrk">Freno</button><button class="ped gas" id="tGas">Gas</button>
+  <div class="tbtn"><button data-a="drs">DRS</button><button data-h="boost">ERS</button><button data-a="pit">Box</button><button data-a="tyre">Goma</button><button data-a="cam">Cám.</button><button data-a="pause" aria-label="Pausa">II</button></div>
+</div>
+
+<main id="menu">
+  <div class="panel">
+    <header><a href="../" class="brand" id="brand">Ari's Coffee</a><h1>Fórmula Ari</h1></header>
+    <div class="scroll">
+      <div class="modes" id="modes" role="radiogroup" aria-label="Modo de juego"></div>
+      <section id="secTrack"><h2>Circuito</h2><div class="tracks" id="tracks"></div></section>
+      <section><h2>Equipo</h2><div class="teams" id="teams"></div><p class="teamn" id="teamn"></p></section>
+      <section class="opts" id="opts"></section>
+      <details id="more"><summary>Ayudas, imagen y sonido</summary><div class="opts" id="opts2"></div></details>
+      <details><summary>Controles</summary><div class="keys" id="keys"></div></details>
+    </div>
+    <button class="go" id="go">Correr</button>
+  </div>
+</main>
+
+<div class="sheet" id="pause" hidden><div class="card"><h2>Pausa</h2><button class="go" id="pGo">Seguir</button><button id="pRe">Reiniciar sesión</button><button id="pPhoto">Modo foto</button><button id="pOut">Salir al menú</button><div class="opts" id="opts3"></div></div></div>
+<div class="sheet" id="results" hidden><div class="card wide"><h2 id="rT">Resultado</h2><p id="rS"></p><div class="rwrap"><table><thead id="rH"></thead><tbody id="rB"></tbody></table></div><div class="row"><button class="go" id="rGo">Continuar</button><button id="rOut">Menú</button></div></div></div>
+<button id="photoOut" hidden>Volver</button>
+<div id="load"><h1>Fórmula Ari</h1><div class="bar"><i id="ldB"></i></div><p id="ldT">Calentando motores</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
