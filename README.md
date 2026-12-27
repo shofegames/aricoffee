@@ -16,9 +16,9 @@ Al final de `index.html`, en el bloque **DATOS PARA EDITAR**:
 
 Sirve tal cual en GitHub Pages, Vercel o Netlify (sitio estático, sin build).
 
-## Fórmula Ari (`/juego/`)
+## Vértice GP (`/juego/`)
 
-Juego de carreras 3D de monoplazas para el navegador. Equipos, pilotos, circuitos y marcas son ficticios.
+Juego de carreras 3D de monoplazas para el navegador, sin relación con la página de Ari's Coffee. Equipos, pilotos, circuitos y marcas son ficticios.
 
 - **Abrirlo:** necesita un servidor web, no funciona con doble clic en el archivo. En local: `python3 -m http.server` y entrar a `http://localhost:8000/juego/`.
 - **Sin compilación ni dependencias externas:** three.js y las tipografías están en `juego/vendor` y `juego/fonts`, con sus licencias.

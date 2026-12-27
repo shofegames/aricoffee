@@ -1,6 +1,6 @@
 // Equipos, pilotos, neumáticos y ajustes. Todo es ficticio.
 export const TEAMS = [
-  { id: 'ari', name: "Ari's Coffee Racing", short: 'ARI', c: ['#2b160b', '#f6e7d6', '#f26a2e'], sp: ["ARI'S COFFEE", 'ESPRESSO', 'TOSTADO'], style: 0, pace: 0.004 },
+  { id: 'nan', name: "Ñandú Racing", short: 'ÑAN', c: ['#ff4a1c', '#f4f6f7', '#131a2a'], sp: ['ÑANDÚ', 'ZANCADA', 'LLANURA'], style: 0, pace: 0.004 },
   { id: 'vol', name: 'Volcán Grand Prix', short: 'VOL', c: ['#8f0f2f', '#f4c542', '#ffffff'], sp: ['VOLCÁN', 'MAGMA OIL', 'CENIZA'], style: 1, pace: 0.006 },
   { id: 'nor', name: 'Nordwind Racing', short: 'NOR', c: ['#e9eef2', '#1746c7', '#0b1b45'], sp: ['NORDWIND', 'FJORD', 'KALT'], style: 2, pace: 0.0055 },
   { id: 'sel', name: 'Selva Motorsport', short: 'SEL', c: ['#0c4a2f', '#b9e234', '#ffffff'], sp: ['SELVA', 'YERBA', 'JAGUARETÉ'], style: 3, pace: 0.002 },

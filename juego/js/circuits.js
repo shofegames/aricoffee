@@ -1,7 +1,7 @@
 // Circuitos originales. p: vértices [x, z, altura, radio de curva]. Sentido horario; la recta de meta va de -x a +x sobre z=0.
 export const CIRCUITS = [
   {
-    id: 'sosiego', name: 'Costa del Sosiego', gp: 'Gran Premio del Atlántico', place: 'Costa atlántica', theme: 'coast', seed: 11, hw: 6.8, laps: 5,
+    id: 'cabo', name: 'Cabo del Viento', gp: 'Gran Premio del Atlántico', place: 'Costa atlántica', theme: 'coast', seed: 11, hw: 6.8, laps: 5,
     blurb: 'Rápido y ventoso, entre médanos, palmeras y el mar.', runoff: 'gravel', chance: 0.25,
     p: [[640, 0, 4, 24], [590, 200, 6, 62], [745, 345, 9, 85], [1090, 372, 11, 17], [930, 545, 9, 60], [660, 505, 11, 120], [480, 675, 15, 80], [262, 590, 15, 62], [105, 760, 11, 66], [-280, 800, 8, 130],
       [-470, 640, 7, 24], [-345, 480, 9, 34], [-520, 345, 9, 40], [-770, 350, 7, 62], [-800, 0, 4.4, 34]],

@@ -136,7 +136,7 @@ export class CarView {
     this.sh.scale.setScalar(1);
   }
   screen(i) { // pantalla del volante
-    const g = this.scr.getContext('2d'), c = this.c; g.fillStyle = '#0a0807'; g.fillRect(0, 0, 256, 144); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#f6e7d6'; g.font = `800 86px ${FONT}`; g.fillText(i.gear, 128, 66); g.font = `800 34px ${FONT}`; g.fillText(i.speed, 50, 34); g.fillStyle = i.dcol; g.fillText(i.delta, 206, 34); g.fillStyle = '#d9c4ad'; g.font = `600 22px ${FONT}`; g.fillText('P' + i.pos, 206, 76); g.fillText('V' + i.lap, 50, 76); g.fillStyle = '#3e2414'; g.fillRect(12, 116, 232, 16); g.fillStyle = '#f26a2e'; g.fillRect(12, 116, 232 * i.bat, 16); if (i.drs) { g.fillStyle = '#2fae4a'; g.fillRect(12, 96, 74, 16); } this.scrT.needsUpdate = true;
+    const g = this.scr.getContext('2d'), c = this.c; g.fillStyle = '#07090c'; g.fillRect(0, 0, 256, 144); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#eef3f6'; g.font = `800 86px ${FONT}`; g.fillText(i.gear, 128, 66); g.font = `800 34px ${FONT}`; g.fillText(i.speed, 50, 34); g.fillStyle = i.dcol; g.fillText(i.delta, 206, 34); g.fillStyle = '#c3d0da'; g.font = `600 22px ${FONT}`; g.fillText('P' + i.pos, 206, 76); g.fillText('V' + i.lap, 50, 76); g.fillStyle = '#22354a'; g.fillRect(12, 116, 232, 16); g.fillStyle = '#ff5226'; g.fillRect(12, 116, 232 * i.bat, 16); if (i.drs) { g.fillStyle = '#2fae4a'; g.fillRect(12, 96, 74, 16); } this.scrT.needsUpdate = true;
     const n = Math.round(clamp((i.rpm - 9200) / 3000) * 12), fl = i.rpm > 12050 && performance.now() % 120 < 60; this.leds.forEach((m, k) => { const o = (fl || k < n) ? 1 : 0; m.color.setRGB(...(!o ? [0.02, 0.02, 0.02] : k < 4 ? [0.2, 4, 0.4] : k < 8 ? [5, 0.3, 0.2] : [0.6, 0.6, 6])); });
   }
 }

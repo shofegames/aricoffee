@@ -18,12 +18,12 @@ export const U = {
 
 const C = THREE.ShaderChunk;
 C.common += `
-#ifdef ARI
+#ifdef VGP
 varying vec3 vAW;
 #endif
 `;
 C.project_vertex += `
-#ifdef ARI
+#ifdef VGP
 { vec4 aw = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
 aw = instanceMatrix * aw;
@@ -34,22 +34,22 @@ vAW = ( modelMatrix * aw ).xyz; }
 export const PARS = /* glsl */`
 uniform float uTime, uWet, uRain, uNight, uFarOn, uFogDen, uCloud, uLiveOn;
 uniform sampler2D uNoise, uFar, uField; uniform mat4 uFarM; uniform vec4 uFieldBox; uniform vec3 uSunDir, uSunCol, uFogCol, uGrassA, uGrassB;
-float ariFlood( vec3 p ) { vec2 q = ( p.xz - uFieldBox.xy ) * uFieldBox.zw; float d = texture2D( uField, q ).r; return 0.015 + 0.985 * d * d; }
-float ariFar( vec3 p ) {
+float vgpFlood( vec3 p ) { vec2 q = ( p.xz - uFieldBox.xy ) * uFieldBox.zw; float d = texture2D( uField, q ).r; return 0.015 + 0.985 * d * d; }
+float vgpFar( vec3 p ) {
   vec3 c = ( uFarM * vec4( p, 1.0 ) ).xyz; if ( uFarOn < 0.5 || any( greaterThan( abs( c - 0.5 ), vec3( 0.499 ) ) ) ) return 1.0;
   vec2 t = 1.0 / vec2( textureSize( uFar, 0 ) ); float s = 0.0; vec2 f = fract( c.xy / t - 0.5 );
   vec2 b = ( floor( c.xy / t - 0.5 ) + 0.5 ) * t; float z = c.z - 0.0011;
   float a00 = step( z, texture2D( uFar, b ).r ), a10 = step( z, texture2D( uFar, b + vec2( t.x, 0. ) ).r ), a01 = step( z, texture2D( uFar, b + vec2( 0., t.y ) ).r ), a11 = step( z, texture2D( uFar, b + t ).r );
   return mix( mix( a00, a10, f.x ), mix( a01, a11, f.x ), f.y );
 }
-float ariCloud( vec3 p ) { vec2 q = p.xz * 0.00075 + uTime * vec2( 0.0035, 0.0016 ); float n = texture2D( uNoise, q ).r * 0.6 + texture2D( uNoise, q * 2.7 ).g * 0.4; return 1.0 - 0.55 * ( 1.0 - uNight ) * smoothstep( 0.62 - uCloud * 0.25, 0.78 - uCloud * 0.2, n ); }
+float vgpCloud( vec3 p ) { vec2 q = p.xz * 0.00075 + uTime * vec2( 0.0035, 0.0016 ); float n = texture2D( uNoise, q ).r * 0.6 + texture2D( uNoise, q * 2.7 ).g * 0.4; return 1.0 - 0.55 * ( 1.0 - uNight ) * smoothstep( 0.62 - uCloud * 0.25, 0.78 - uCloud * 0.2, n ); }
 `;
 C.lights_pars_begin += `
-#ifdef ARI
-float ariSun( float near, vec3 coord ) {
+#ifdef VGP
+float vgpSun( float near, vec3 coord ) {
   float e = smoothstep( 0.40, 0.49, max( abs( coord.x - 0.5 ), abs( coord.y - 0.5 ) ) );
-  float s = e > 0.0 ? mix( near, ariFar( vAW ), e ) : near;
-  return s * mix( ariCloud( vAW ), ariFlood( vAW ), uNight );
+  float s = e > 0.0 ? mix( near, vgpFar( vAW ), e ) : near;
+  return s * mix( vgpCloud( vAW ), vgpFlood( vAW ), uNight );
 }
 #endif
 `;
@@ -59,18 +59,18 @@ float ariSun( float near, vec3 coord ) {
   const line = a.slice(i, j + 1), ex = line.replace('directLight.color *= ', '').replace(/;$/, '');
   const e2 = a.indexOf('#endif', j);
   C.lights_fragment_begin = a.slice(0, i) + `
-#ifdef ARI
-directLight.color *= ariSun( ${ex}, vDirectionalShadowCoord[ i ].xyz );
+#ifdef VGP
+directLight.color *= vgpSun( ${ex}, vDirectionalShadowCoord[ i ].xyz );
 #else
 ${line}
 #endif
-#elif defined( ARI )
-directLight.color *= ariSun( 1.0, vec3( 9.0 ) );
+#elif defined( VGP )
+directLight.color *= vgpSun( 1.0, vec3( 9.0 ) );
 ` + a.slice(e2);
 }
 C.fog_pars_fragment += `
-#ifdef ARI
-vec3 ariFog( vec3 col ) {
+#ifdef VGP
+vec3 vgpFog( vec3 col ) {
   vec3 v = vAW - cameraPosition; float l = length( v ); vec3 d = v / max( l, 1e-3 );
   float hg = exp( -max( vAW.y + cameraPosition.y, 0.0 ) * 0.006 ), f = 1.0 - exp( -pow( l * uFogDen, 1.25 ) * ( 0.35 + 0.65 * hg ) );
   float s = pow( max( dot( d, uSunDir ), 0.0 ), 6.0 );
@@ -80,29 +80,29 @@ vec3 ariFog( vec3 col ) {
 `;
 C.fog_fragment = `
 #ifdef USE_FOG
-#ifdef ARI
-gl_FragColor.rgb = ariFog( gl_FragColor.rgb );
+#ifdef VGP
+gl_FragColor.rgb = vgpFog( gl_FragColor.rgb );
 #else
 gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, vFogDepth ) );
 #endif
 #endif
 `;
 C.opaque_fragment += `
-#ifdef ARI_ROAD
-gl_FragColor.a = 1.0 - ariRefl;
+#ifdef VGP_ROAD
+gl_FragColor.a = 1.0 - vgpRefl;
 #endif
 `;
 
 // Conecta un material estándar al sistema de iluminación del juego; `fn(shader)` añade código propio.
 export function patch(mat, fn, key = '') {
-  mat.defines = { ...(mat.defines || {}), ARI: '' };
+  mat.defines = { ...(mat.defines || {}), VGP: '' };
   mat.onBeforeCompile = sh => {
     for (const k in U) sh.uniforms[k] = U[k];
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', PARS + '\n#include <common>');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uWet; uniform sampler2D uNoise;');
     if (fn) fn(sh);
   };
-  mat.customProgramCacheKey = () => 'ari' + key;
+  mat.customProgramCacheKey = () => 'vgp' + key;
   return mat;
 }
 
