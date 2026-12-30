@@ -7,6 +7,9 @@
 <meta name="description" content="Vértice GP: carreras de monoplazas en 3D, gratis y en el navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0d151e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="css/juego.css">
 </head>
 <body class="is-menu">
@@ -31,7 +34,7 @@
     <canvas id="tach" width="440" height="440"></canvas>
     <div class="gear" id="gear">N</div><div class="spd"><b id="speed">0</b> km/h</div>
     <div class="ers"><span id="ersM">ERS 2</span><div><i id="ersB"></i></div></div>
-    <div class="drs" id="drs">DRS</div>
+    <div class="drs" id="drs">DRS</div><div class="rpm"><i id="rpm"></i></div>
   </div>
   <div class="msg" id="msg"></div>
   <div class="radio" id="radio"><b>Radio</b><span id="radioT"></span></div>
@@ -40,9 +43,11 @@
 </div>
 
 <div id="touch" aria-label="Controles táctiles">
-  <div class="stick" id="stick"><i id="knob"></i></div>
-  <button class="ped brk" id="tBrk">Freno</button><button class="ped gas" id="tGas">Gas</button>
-  <div class="tbtn"><button data-a="drs">DRS</button><button data-h="boost">ERS</button><button data-a="pit">Box</button><button data-a="tyre">Goma</button><button data-a="cam">Cám.</button><button data-a="pause" aria-label="Pausa">II</button></div>
+  <div class="steer" id="steer"><div class="stick" id="stick"><i id="knob"></i></div><b class="arr" id="arL"></b><b class="arr r" id="arR"></b></div>
+  <div class="peds" id="peds"><div class="ped brk" id="tBrk">Freno</div><div class="ped gas" id="tGas">Gas</div></div>
+  <div class="tb main"><button data-a="dn" id="tDn" hidden aria-label="Bajar marcha">−</button><button data-a="up" id="tUp" hidden aria-label="Subir marcha">+</button><button data-a="drs" id="tDrs" hidden>DRS</button><button data-h="boost" id="tErs">ERS</button></div>
+  <div class="tb side"><button data-a="pause" class="ps" aria-label="Pausa"><i></i><i></i></button><button data-a="cam">Cámara</button><button data-a="pit" id="tPit">Box</button><button data-a="tyre" id="tTyre" hidden>Goma</button></div>
+  <button class="treset" data-a="reset" id="tReset" hidden>Volver a pista</button>
 </div>
 
 <main id="menu">
@@ -51,7 +56,7 @@
     <div class="scroll">
       <div class="modes" id="modes" role="radiogroup" aria-label="Modo de juego"></div>
       <section id="secTrack"><h2>Circuito</h2><div class="tracks" id="tracks"></div></section>
-      <section><h2>Equipo</h2><div class="teams" id="teams"></div><p class="teamn" id="teamn"></p></section>
+      <section><h2>Equipo <span class="teamn" id="teamn"></span></h2><div class="teams" id="teams"></div></section>
       <section class="opts" id="opts"></section>
       <details id="more"><summary>Ayudas, imagen y sonido</summary><div class="opts" id="opts2"></div></details>
       <details><summary>Controles</summary><div class="keys" id="keys"></div></details>

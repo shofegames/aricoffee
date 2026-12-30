@@ -30,4 +30,5 @@ Juego de carreras 3D de monoplazas para el navegador, sin relación con la pági
 | `js/data.js`, `js/circuits.js` | Equipos, pilotos, neumáticos, dificultad y circuitos |
 | `js/track.js`, `js/physics.js`, `js/race.js` | Geometría de la pista, física del auto, rivales y reglas |
 | `js/gfx.js`, `js/world.js`, `js/carmodel.js`, `js/effects.js`, `js/textures.js` | Render, escenario, autos y efectos |
-| `js/audio.js`, `js/input.js`, `js/hud.js`, `js/main.js` | Sonido, controles, interfaz y bucle principal |
+| `js/audio.js`, `js/input.js`, `js/touch.js`, `js/hud.js`, `js/main.js` | Sonido, controles, controles táctiles, interfaz y bucle principal |
+| `js/adapt.js` | Ajuste automático de efectos y resolución según el rendimiento del equipo |

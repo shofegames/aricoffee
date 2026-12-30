@@ -13,7 +13,7 @@ export class Hud {
   radio(t) { $('radioT').textContent = t; $('radio').classList.add('on'); clearTimeout(this.rt); this.rt = setTimeout(() => $('radio').classList.remove('on'), 5200); }
   lights(n) { const l = $('lights'); l.classList.toggle('on', n > 0); [...l.children].forEach((e, i) => e.classList.toggle('r', i < n)); }
   update(dt, st) {
-    const r = this.race, c = r.me; $('speed').textContent = Math.round(c.v * 3.6); $('gear').textContent = r.state === 'grid' || c.v < 0.5 ? (r.state === 'grid' ? '1' : 'N') : c.vx < -0.5 ? 'R' : c.gear; this.tachDraw(c);
+    const r = this.race, c = r.me; $('speed').textContent = Math.round(c.v * 3.6); $('gear').textContent = r.state === 'grid' || c.v < 0.5 ? (r.state === 'grid' ? '1' : 'N') : c.vx < -0.5 ? 'R' : c.gear; if (st.touch) $('rpm').style.transform = `scaleX(${clamp((c.rpm - 3500) / 9000).toFixed(3)})`; else this.tachDraw(c);
     this.acc += dt; if (this.acc < 0.085) return; this.acc = 0; const T = this.track, race = r.mode === 'race';
     $('tower').style.display = race ? '' : 'none'; if (race) this.tower(r, c, st.small); const lead = r.order[0]; $('tLap').textContent = `Vuelta ${clamp(lead.lap + 1, 1, r.laps)}/${r.laps}`;
     const cur = r.state === 'grid' || c.lap < 0 ? 0 : r.t - c.lapStart, ln = $('lapNow'); ln.textContent = c.lap < 0 && !race ? 'Lanzada' : fmtTime(Math.floor(cur * 10) / 10).slice(0, -2); ln.className = 'lap-now' + (c.invalid ? ' bad' : ''); $('lapLast').textContent = fmtTime(c.lastLap); $('lapBest').textContent = fmtTime(c.bestLap);
@@ -27,7 +27,7 @@ export class Hud {
     const g = this.map; g.clearRect(0, 0, 360, 260); g.drawImage(this.bg, 0, 0); const dot = (o, R, col, ring) => { const q = this.mk(o.x, o.z); g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = ring; g.stroke(); }; for (const o of r.cars) if (!o.me && !o.gone) dot(o, 5.5, TEAMS[o.team].c[0], '#eef3f6'); if (st.ghost) dot(st.ghost, 6, '#7fd4ff', '#fff'); dot(c, 9, '#ff5226', '#0d151e');
   }
   tower(r, c, small) {
-    const n = r.order.length, max = small ? 7 : 20; let a = 0; if (n > max) a = clamp(c.pos - 1 - (max >> 1), 0, n - max); $('rows').style.height = Math.min(n, max) * 1.655 + 'em';
+    const n = r.order.length, max = small ? 5 : 20; let a = 0; if (n > max) a = clamp(c.pos - 1 - (max >> 1), 0, n - max); $('rows').style.height = Math.min(n, max) * 1.655 + 'em';
     r.order.forEach((o, i) => { const q = this.rows.get(o.id), v = i >= a && i < a + max; q.e.style.visibility = v ? '' : 'hidden'; q.e.style.transform = `translateY(${(i - a) * 100}%)`; q.b.textContent = i + 1; const g = o.out ? 'OUT' : o.pit ? 'BOX' : i === 0 ? 'Líder' : o.lapped > 0 && !o.fin ? `+${o.lapped} v.` : '+' + o.intv.toFixed(o.intv < 100 ? 1 : 0); q.s.textContent = r.state === 'grid' ? '' : g; q.e.classList.toggle('off', o.out); if (q.t !== o.tyre) { q.t = o.tyre; q.u.textContent = o.tyre; q.u.style.borderColor = TYRES[o.tyre].col; } });
   }
   tachDraw(c) {

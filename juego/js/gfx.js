@@ -3,10 +3,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, damp } from './util.js';
 
 export const QUALITY = {
-  low: { name: 'Baja', dpr: 0.85, msaa: 0, shadow: 0, far: 2048, ao: 0, ssr: 0, blur: 0, rays: 0, live: 0, grass: 0, crowd: 0.25, trees: 0.45, aniso: 2, tex: 512, parts: 0.4 },
-  medium: { name: 'Media', dpr: 1, msaa: 2, shadow: 1024, far: 2048, ao: 0, ssr: 1, blur: 6, rays: 0, live: 0, grass: 0.35, crowd: 0.5, trees: 0.7, aniso: 4, tex: 1024, parts: 0.7 },
-  high: { name: 'Alta', dpr: 1.25, msaa: 4, shadow: 2048, far: 4096, ao: 1, ssr: 1, blur: 8, rays: 1, live: 1, grass: 0.8, crowd: 1, trees: 1, aniso: 8, tex: 2048, parts: 1 },
-  ultra: { name: 'Extrema', dpr: 2, msaa: 4, shadow: 4096, far: 4096, ao: 1, ssr: 2, blur: 14, rays: 1, live: 2, grass: 1.4, crowd: 1.5, trees: 1.2, aniso: 16, tex: 2048, parts: 1.5 },
+  low: { name: 'Baja', dpr: 1.25, px: 1.3e6, msaa: 0, shadow: 0, far: 2048, ao: 0, ssr: 0, blur: 0, rays: 0, live: 0, grass: 0, crowd: 0.25, trees: 0.45, aniso: 4, tex: 512, parts: 0.4 },
+  medium: { name: 'Media', dpr: 1.6, px: 2.1e6, msaa: 2, shadow: 1024, far: 2048, ao: 0, ssr: 1, blur: 6, rays: 0, live: 0, grass: 0.35, crowd: 0.5, trees: 0.7, aniso: 8, tex: 1024, parts: 0.7 },
+  high: { name: 'Alta', dpr: 2, px: 3.4e6, msaa: 4, shadow: 2048, far: 4096, ao: 1, ssr: 1, blur: 8, rays: 1, live: 1, grass: 0.8, crowd: 1, trees: 1, aniso: 8, tex: 2048, parts: 1 },
+  ultra: { name: 'Extrema', dpr: 3, px: 8.3e6, msaa: 4, shadow: 4096, far: 4096, ao: 1, ssr: 2, blur: 14, rays: 1, live: 2, grass: 1.4, crowd: 1.5, trees: 1.2, aniso: 16, tex: 2048, parts: 1.5 },
 };
 
 // ------------------------------------------------------------------ uniforms globales
@@ -231,7 +231,7 @@ export class Post {
     this.down = m(/* glsl */`uniform sampler2D tSrc; uniform vec2 uT; uniform float uFirst; vec3 s( vec2 o ) { vec3 c = texture2D( tSrc, vUv + o * uT ).rgb; if ( uFirst > 0.5 ) { float l = max( c.r, max( c.g, c.b ) ); c *= smoothstep( 0.9, 3.2, l ); c /= 1.0 + l * 0.05; } return c; }
       void main(){ vec3 a = s( vec2( 0. ) ) * 0.125 + ( s( vec2( -2., -2. ) ) + s( vec2( 2., -2. ) ) + s( vec2( -2., 2. ) ) + s( vec2( 2., 2. ) ) ) * 0.03125 + ( s( vec2( 0., 2. ) ) + s( vec2( 0., -2. ) ) + s( vec2( 2., 0. ) ) + s( vec2( -2., 0. ) ) ) * 0.0625 + ( s( vec2( -1., -1. ) ) + s( vec2( 1., -1. ) ) + s( vec2( -1., 1. ) ) + s( vec2( 1., 1. ) ) ) * 0.125; gl_FragColor = vec4( max( a, 0.0 ), 1.0 ); }`, { tSrc: v(null), uT: v(new THREE.Vector2()), uFirst: v(0) });
     this.up = m(/* glsl */`uniform sampler2D tSrc; uniform vec2 uT; void main(){ vec3 c = texture2D( tSrc, vUv ).rgb * 0.25; c += ( texture2D( tSrc, vUv + vec2( uT.x, 0. ) ).rgb + texture2D( tSrc, vUv - vec2( uT.x, 0. ) ).rgb + texture2D( tSrc, vUv + vec2( 0., uT.y ) ).rgb + texture2D( tSrc, vUv - vec2( 0., uT.y ) ).rgb ) * 0.125; c += ( texture2D( tSrc, vUv + uT ).rgb + texture2D( tSrc, vUv - uT ).rgb + texture2D( tSrc, vUv + uT * vec2( 1., -1. ) ).rgb + texture2D( tSrc, vUv + uT * vec2( -1., 1. ) ).rgb ) * 0.0625; gl_FragColor = vec4( c * 0.82, 1.0 ); }`, { tSrc: v(null), uT: v(new THREE.Vector2()) }); this.up.blending = THREE.AdditiveBlending; this.up.transparent = true;
-    this.final = m(DEPTH + /* glsl */`uniform sampler2D tCol, tBloom, uNoise; uniform mat4 uInvV, uPrevVP; uniform vec4 uCars[ 6 ]; uniform vec4 uVel[ 6 ]; uniform float uTime, uExp, uBlur, uDrops, uVig, uSpeed, uFade, uSat, uFlash; uniform vec3 uSunUv, uSunC, uTint;
+    this.final = m(DEPTH + /* glsl */`uniform sampler2D tCol, tBloom, uNoise; uniform mat4 uInvV, uPrevVP; uniform vec4 uCars[ 6 ]; uniform vec4 uVel[ 6 ]; uniform float uTime, uExp, uBlur, uDrops, uVig, uSpeed, uFade, uSat, uFlash, uSharp; uniform vec3 uSunUv, uSunC, uTint;
       vec3 aces( vec3 x ) { x = mat3( 0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * x; vec3 a = x * ( x + 0.0245786 ) - 0.000090537, b = x * ( 0.983729 * x + 0.4329510 ) + 0.238081; return clamp( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * ( a / b ), 0.0, 1.0 ); }
       vec2 drops( vec2 uv ) { vec2 o = vec2( 0.0 ); float asp = uRes.x / uRes.y; for ( int k = 0; k < 2; k++ ) { float s = k == 0 ? 9.0 : 19.0; vec2 g = uv * vec2( asp, 1.0 ) * s; g.x += float( k ) * 3.3; float sl = k == 0 ? uTime * ( 0.25 + uSpeed * 0.6 ) : 0.0; g.y += sl; vec2 id = floor( g ), f = fract( g ) - 0.5; vec4 h = texture2D( uNoise, ( id + 0.5 ) / 256.0 * 7.0 ); float life = fract( h.b * 7.0 + uTime * ( 0.12 + 0.2 * h.r ) ); vec2 c = ( h.rg - 0.5 ) * 0.7; vec2 d = f - c; d.y *= 0.8; float r = 0.10 + 0.22 * h.a, m = smoothstep( r, r * 0.35, length( d ) ) * step( 1.0 - uDrops * 0.75, h.b ) * smoothstep( 1.0, 0.6, life ); o += d * m * ( k == 0 ? 0.42 : 0.25 ); } return o; }
       void main(){ vec2 uv = vUv, dr = vec2( 0.0 ); if ( uDrops > 0.01 ) { dr = drops( uv ); uv = clamp( uv - dr, 0.001, 0.999 ); }
@@ -242,9 +242,14 @@ export class Post {
       vec4 a = uPrevVP * vec4( pw, 1.0 ); vec2 vl = ( uv - ( a.xy / a.w * 0.5 + 0.5 ) ) * uBlur; float L = length( vl ); vl *= min( 1.0, 0.045 / max( L, 1e-5 ) ); if ( z >= 1.0 ) vl *= 0.4;
       float j = ign( gl_FragCoord.xy + fract( uTime ) * 60.0 ) - 0.5; c = vec3( 0.0 ); for ( int i = 0; i < BLUR; i++ ) { float t = ( float( i ) + 0.5 + j ) / float( BLUR ) - 0.5; c += texture2D( tCol, uv + vl * t ).rgb; } c /= float( BLUR );
       #else
-      c = texture2D( tCol, uv ).rgb;
+      // Sin desenfoque: enfoque suave limitado por los vecinos, para que no aparezcan halos
+      { vec2 t = 1.0 / uRes; c = texture2D( tCol, uv ).rgb; vec3 a = texture2D( tCol, uv + vec2( t.x, 0. ) ).rgb, b = texture2D( tCol, uv - vec2( t.x, 0. ) ).rgb, d = texture2D( tCol, uv + vec2( 0., t.y ) ).rgb, e = texture2D( tCol, uv - vec2( 0., t.y ) ).rgb;
+        vec3 lo = min( c, min( min( a, b ), min( d, e ) ) ), hi = max( c, max( max( a, b ), max( d, e ) ) ); c = clamp( c + ( c - ( a + b + d + e ) * 0.25 ) * uSharp, lo * 0.88, hi * 1.12 ); }
       #endif
-      vec2 q = vUv - 0.5; float r2 = dot( q, q ); float ca = r2 * ( 0.0045 + uSpeed * 0.004 ); c.r = mix( c.r, texture2D( tCol, uv + q * ca ).r, 0.75 ); c.b = mix( c.b, texture2D( tCol, uv - q * ca ).b, 0.75 );
+      vec2 q = vUv - 0.5; float r2 = dot( q, q );
+      #if BLUR > 0
+      float ca = r2 * ( 0.0045 + uSpeed * 0.004 ); c.r = mix( c.r, texture2D( tCol, uv + q * ca ).r, 0.75 ); c.b = mix( c.b, texture2D( tCol, uv - q * ca ).b, 0.75 );
+      #endif
       vec3 bl = texture2D( tBloom, uv ).rgb; c += bl * 0.20;
       if ( uSunUv.z > 0.0 ) { vec2 sp = uSunUv.xy; float vis = 0.0; for ( int i = 0; i < 6; i++ ) vis += step( 0.99999, texture2D( tDepth, sp + vec2( cos( float( i ) ), sin( float( i ) ) ) * 0.006 ).r ); vis *= uSunUv.z / 6.0;
         #ifdef RAYS
@@ -253,10 +258,14 @@ export class Post {
         vec2 ax = ( vec2( 0.5 ) - sp ); vec3 fl = vec3( 0.0 ); for ( int i = 1; i < 6; i++ ) { float k = float( i ) * 0.43; vec2 g = sp + ax * k; float rr = 0.02 + 0.022 * fract( k * 5.3 ), dd = length( ( vUv - g ) * vec2( uRes.x / uRes.y, 1.0 ) ); fl += smoothstep( rr, rr * 0.75, dd ) * ( 0.4 + 0.6 * smoothstep( rr * 0.3, rr, dd ) ) * vec3( 0.5 + 0.5 * sin( k * 7.0 ), 0.5 + 0.4 * sin( k * 5.0 + 1.0 ), 0.6 ); } c += fl * uSunC * 0.006 * vis; }
       c *= uExp * uTint; c *= 1.0 - uVig * smoothstep( 0.12, 0.62, r2 ); c = aces( c ); float lu = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); c = mix( vec3( lu ), c, uSat ); c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.22 ); c = pow( c, vec3( 1.0 / 2.2 ) );
       c += ( ign( gl_FragCoord.xy + fract( uTime * 7.0 ) * 97.0 ) - 0.5 ) * 0.022; c = mix( c, vec3( 1.0, 0.96, 0.9 ), uFlash ); gl_FragColor = vec4( c * uFade, 1.0 ); }`,
-    { ...this.sh, tCol: v(null), tBloom: v(null), uNoise: U.uNoise, uInvV: this.resolve.uniforms.uInvV, uPrevVP: v(new THREE.Matrix4()), uCars: v(Array.from({ length: 6 }, () => new THREE.Vector4())), uVel: v(Array.from({ length: 6 }, () => new THREE.Vector4())), uTime: U.uTime, uExp: v(1), uBlur: v(0.5), uDrops: v(0), uVig: v(0.55), uSpeed: v(0), uFade: v(1), uSat: v(1.2), uFlash: v(0), uSunUv: v(new THREE.Vector3()), uSunC: v(new THREE.Vector3()), uTint: v(new THREE.Vector3(1, 1, 1)) }, { BLUR: 0 });
+    { ...this.sh, tCol: v(null), tBloom: v(null), uNoise: U.uNoise, uInvV: this.resolve.uniforms.uInvV, uPrevVP: v(new THREE.Matrix4()), uCars: v(Array.from({ length: 6 }, () => new THREE.Vector4())), uVel: v(Array.from({ length: 6 }, () => new THREE.Vector4())), uTime: U.uTime, uExp: v(1), uBlur: v(0.5), uDrops: v(0), uVig: v(0.55), uSpeed: v(0), uFade: v(1), uSat: v(1.2), uFlash: v(0), uSharp: v(0.3), uSunUv: v(new THREE.Vector3()), uSunC: v(new THREE.Vector3()), uTint: v(new THREE.Vector3(1, 1, 1)) }, { BLUR: 0 });
     this.f = this.final.uniforms;
   }
-  configure(q) { this.q = q; this.resolve.defines.SSR = q.ssr; this.resolve.defines.STEPS = q.ssr > 1 ? 44 : 26; this.final.defines.BLUR = q.blur; if (q.rays) this.final.defines.RAYS = ''; else delete this.final.defines.RAYS; this.resolve.needsUpdate = this.final.needsUpdate = true; this.w = 0; }
+  // eco: 0 completo · 1 sin oclusión ni rayos y reflejos más baratos · 2 además sin reflejos de pantalla y con menos suavizado de bordes
+  configure(base, eco = 0, blur = 0) {
+    const q = { ...base, blur: blur ? base.blur : 0 }; if (eco > 0) { q.ao = q.rays = 0; q.ssr = Math.min(q.ssr, 1); } if (eco > 1) { q.ssr = 0; q.msaa = Math.min(q.msaa, 2); }
+    const was = this.q; if (was && ['ao', 'rays', 'ssr', 'msaa', 'blur'].every(k => was[k] === q[k])) { this.q = q; return; }
+    this.q = q; this.resolve.defines.SSR = q.ssr; this.resolve.defines.STEPS = q.ssr > 1 ? 44 : 26; this.final.defines.BLUR = q.blur; if (q.rays) this.final.defines.RAYS = ''; else delete this.final.defines.RAYS; this.resolve.needsUpdate = this.final.needsUpdate = true; if (!was || was.msaa !== q.msaa) this.w = 0; }
   size(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h; for (const r of this.rts) { r.depthTexture?.dispose(); r.dispose(); } this.rts = [];
     const mk = (a, b, o = {}) => { const r = new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }); this.rts.push(r); return r; };
