@@ -96,7 +96,7 @@ export class Race {
     if (this.lights === 5 && t > this.hold) {
       this.lights = 0; this.state = 'race'; this.stateT = 0; this.t = 0; this.emit('go');
       for (const c of this.cars) { c.lapStart = 0; if (!c.me) c.reactT = 0.16 + this.rnd() * 0.22; }
-      if (me.early) { me.launch = 1.1; this.emit('radio', { m: 'Demasiadas revoluciones antes de tiempo: las ruedas patinan.' }); }
+      if (me.early) { me.launch = 1.1; this.emit('radio', { m: 'Demasiadas revoluciones antes de tiempo: las ruedas patinan.', c: 'Patinaste en la largada' }); }
     }
   }
 
@@ -105,8 +105,8 @@ export class Race {
     if (f) {
       const k = this.t - f.t; target = k > 0 && k < f.len ? f.on : 0;
       e.cloud = damp(e.cloud, k > -40 && k < f.len ? 1 : 0.45, 0.05, dt);
-      if (k > -35 && !f.warned) { f.warned = 1; this.emit('radio', { m: 'Llega lluvia en menos de un minuto. Pensá en los intermedios.' }); }
-      if (k > f.len && !f.dry) { f.dry = 1; this.emit('radio', { m: 'Deja de llover. La pista se irá secando por la trazada.' }); }
+      if (k > -35 && !f.warned) { f.warned = 1; this.emit('radio', { m: 'Llega lluvia en menos de un minuto. Pensá en los intermedios.', c: 'Llueve en menos de un minuto' }); }
+      if (k > f.len && !f.dry) { f.dry = 1; this.emit('radio', { m: 'Deja de llover. La pista se irá secando por la trazada.', c: 'Dejó de llover' }); }
     }
     e.rain = damp(e.rain, target, 0.12, dt); e.wet = clamp(e.wet + dt * (e.rain * 0.022 - (e.rain < 0.08 ? 0.0065 : 0.004)), 0, 1);
   }

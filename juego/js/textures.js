@@ -40,3 +40,16 @@ export function tyreTex(col, name) {
   // Flanco: anillo con la banda del compuesto
   return canvas(512, 512, (g, w) => { g.fillStyle = '#121214'; g.fillRect(0, 0, w, w); g.translate(w / 2, w / 2); g.strokeStyle = '#0a0a0b'; g.lineWidth = 2; for (let r = 150; r < 256; r += 9) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } g.strokeStyle = col; g.lineWidth = 9; for (const a of [0.5, Math.PI + 0.5]) { g.beginPath(); g.arc(0, 0, 214, a, a + 1.75); g.stroke(); } g.fillStyle = col; const T = (s, a0, sz) => { g.font = `800 ${sz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const st = sz * 0.0021; [...s].forEach((c, i) => { g.save(); g.rotate(a0 + (i - (s.length - 1) / 2) * st); g.fillText(c, 0, -211); g.restore(); }); }; T('GRIPA', -0.18 + Math.PI * 1.0, 66); T('GRIPA', -0.18, 66); });
 }
+// Flanco barrido por el giro: cada pasada promedia la imagen con una copia girada la mitad que en la anterior
+export function spinTex(tex, a) {
+  return canvas(256, 256, (g, w) => { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = w; g.drawImage(tex.image, 0, 0, w, w); for (let s = a / 2; s * w > 1.5; s /= 2) { q.globalCompositeOperation = 'copy'; q.drawImage(g.canvas, 0, 0); g.save(); g.globalAlpha = 0.5; g.translate(w / 2, w / 2); g.rotate(s); g.drawImage(c, -w / 2, -w / 2); g.restore(); } q.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(0.7, a * 0.25); g.drawImage(c, 0, 0); });
+}
+// Banda de rodamiento lisa: gomita pegada, vetas de desgaste a lo largo y hombros más oscuros. u: contorno · v: ancho
+export function treadTex() {
+  return canvas(512, 128, (g, w, h) => {
+    const R = rng(31); g.fillStyle = '#29292b'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { const y = h * (0.14 + R() * 0.72), k = R() < 0.5 ? 12 : 74; g.fillStyle = `rgba(${k},${k},${k + 2},${0.05 + R() * 0.13})`; g.fillRect(0, y, w, 1 + R() * 3); }
+    for (let i = 0; i < 1500; i++) { const y = h * (0.12 + R() * 0.76), k = R() < 0.55 ? 14 : 84; g.fillStyle = `rgba(${k},${k},${k},${0.10 + R() * 0.2})`; g.fillRect(R() * w, y, 2 + R() * 9, 1 + R() * 1.6); }
+    const d = g.createLinearGradient(0, 0, 0, h); for (const [p, a] of [[0, 0.75], [0.13, 0.6], [0.24, 0], [0.76, 0], [0.87, 0.6], [1, 0.75]]) d.addColorStop(p, `rgba(12,12,13,${a})`); g.fillStyle = d; g.fillRect(0, 0, w, h);
+  }, { wrap: true, aniso: 8 });
+}

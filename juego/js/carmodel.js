@@ -4,9 +4,10 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { clamp, lerp } from './util.js';
 import { TEAMS, TYRES } from './data.js';
 import { U, patch } from './gfx.js';
-import { canvas, fit, tyreTex, FONT, shadowTex } from './textures.js';
+import { canvas, fit, tyreTex, spinTex, treadTex, FONT, shadowTex } from './textures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+const SMEAR = [0.5, 1.3, Math.PI * 2]; // barrido del flanco según la velocidad, en radianes
 const FA = 1.96, RA = -1.64, TWF = 0.80, TWR = 0.77, WR = 0.36;
 const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
@@ -64,11 +65,21 @@ function build(hi) {
   return { paint: join(paint), carbon: join(carbon), dark: join(dark), flap: join([wing(t => { const o = clamp((Math.abs(t) - 0.7) / 0.3); return [t * 0.488, -0.05 * o * o, 0.0, 0.20, 0.52]; }, hi ? 16 : 4, R.rw, 0.09, 0.08)]) };
 }
 
+// Rueda. Los perfiles van de adentro hacia afuera: al revés, las caras quedan dadas vuelta y se ve el interior.
+// rim: llanta con rayos (quieta o despacio) · rimF: llanta con los rayos barridos por el giro
 function wheel(w, hi) {
-  const h = w / 2, n = hi ? 40 : 16, pr = [[0.225, h - 0.02], [0.24, h - 0.004], [0.30, h], [0.335, h - 0.012], [0.353, h - 0.035], [WR, h - 0.075], [WR + 0.001, 0], [WR, -h + 0.075], [0.353, -h + 0.035], [0.335, -h + 0.012], [0.30, -h], [0.24, -h + 0.004], [0.225, -h + 0.02]]; const tread = new THREE.LatheGeometry(pr.map(p => new THREE.Vector2(p[0], p[1])), n).rotateZ(Math.PI / 2);
+  const h = w / 2, n = hi ? 48 : 18, V = l => l.map(p => new THREE.Vector2(p[0], p[1]));
+  const pr = [[0.225, -h + 0.02], [0.24, -h + 0.004], [0.30, -h], [0.335, -h + 0.012], [0.353, -h + 0.035], [WR, -h + 0.075], [WR + 0.001, 0], [WR, h - 0.075], [0.353, h - 0.035], [0.335, h - 0.012], [0.30, h], [0.24, h - 0.004], [0.225, h - 0.02]];
+  const tread = new THREE.LatheGeometry(V(pr), n).rotateZ(Math.PI / 2);
   const side = both(s => { const g = new THREE.RingGeometry(0.236, 0.337, n, 2), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); u.setXY(i, 0.5 + x / 0.72, 0.5 + y / 0.72); p.setZ(i, r > 0.27 && r < 0.32 ? 0.0035 : r > 0.33 ? -0.007 : 0.0005); } g.computeVertexNormals(); return g.rotateY((s * Math.PI) / 2).translate(s * (h + 0.0015), 0, 0); });
-  const rim = []; for (const s of [1, -1]) { rim.push(new THREE.LatheGeometry([[0.0, 0.055], [0.05, 0.055], [0.07, 0.03], [0.17, 0.012], [0.215, 0.03], [0.232, 0.032]].map(p => new THREE.Vector2(p[0], h - 0.045 + p[1] * 1)), n).rotateZ(s > 0 ? -Math.PI / 2 : Math.PI / 2)); if (hi) for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; rim.push(new THREE.BoxGeometry(0.012, 0.125, 0.018).translate(0, 0.135, 0).rotateX(a).translate(s * (h - 0.026), 0, 0)); } }
-  return { tread, side: join(side), rim: join(rim) };
+  const lathe = (l, s, m = n) => new THREE.LatheGeometry(V(l.map(p => [p[0], h - 0.045 + p[1]]).reverse()), m).rotateZ(s > 0 ? -Math.PI / 2 : Math.PI / 2);
+  const mk = fast => { const o = []; for (const s of [1, -1]) {
+    o.push(lathe([[0.17, 0.004], [0.2, 0.012], [0.215, 0.034], [0.226, 0.043], [0.234, 0.04]], s)); // aro
+    o.push(lathe([[0, 0.052], [0.022, 0.052], [0.026, 0.036], [0.058, 0.034], [0.064, 0.022]], s, hi ? 20 : 10)); // maza y tuerca
+    o.push(lathe(fast || !hi ? [[0.06, 0.024], [0.12, 0.02], [0.172, 0.012]] : [[0.06, -0.012], [0.172, -0.012]], s)); // fondo, o disco barrido
+    if (hi && !fast) for (let i = 0; i < 10; i++) { const g = new THREE.BoxGeometry(0.016, 0.15, 0.024), p = g.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) > 0) p.setZ(k, p.getZ(k) * 0.62); g.computeVertexNormals(); o.push(g.translate(0, 0.128, 0).rotateX((i / 10) * Math.PI * 2).translate(s * (h - 0.028), 0, 0)); }
+  } return join(o); };
+  return { tread, side: join(side), rim: mk(false), rimF: hi ? mk(true) : null };
 }
 
 // ------------------------------------------------------------------ decoración
@@ -89,9 +100,9 @@ function livery(t, size) {
 }
 export class CarFactory {
   constructor(q) {
-    this.q = q; this.hi = build(true); this.lo = build(false); this.wf = wheel(0.305, true); this.wr = wheel(0.405, true); this.wfl = wheel(0.305, false); this.wrl = wheel(0.405, false); this.q = q;
-    this.carbon = patch(new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.38, metalness: 0.35 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.40, 0.16, uWet );'); }, 'carbon'); this.dark = patch(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9 })); this.rubber = patch(new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.82 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.78, 0.3, uWet );'); }, 'rub'); this.rim = patch(new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.3, metalness: 0.9 }));
-    this.side = {}; for (const k in TYRES) this.side[k] = patch(new THREE.MeshStandardMaterial({ map: tyreTex(TYRES[k].col), roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1 })); this.teams = {}; this.visor = patch(new THREE.MeshStandardMaterial({ color: 0x1a0d05, roughness: 0.08, metalness: 0.9 })); this.suit = patch(new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 0.9 }));
+    this.q = q; this.hi = build(true); this.lo = build(false); this.wf = wheel(0.305, true); this.wr = wheel(0.405, true); this.wfl = wheel(0.305, false); this.wrl = wheel(0.405, false); this.winglet = both(s => join([new THREE.CylinderGeometry(0.378, 0.378, 0.21, 20, 1, true, 0.38, 0.84).rotateZ(Math.PI / 2).rotateX(-0.75).translate(-s * 0.07, 0, 0), bx(0.01, 0.25, 0.1, -s * 0.172, 0.255, 0)])); this.q = q;
+    this.carbon = patch(new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.38, metalness: 0.35 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.40, 0.16, uWet );'); }, 'carbon'); this.dark = patch(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9 })); this.rubber = patch(new THREE.MeshStandardMaterial({ map: treadTex(), roughness: 0.82 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.78, 0.3, uWet );'); }, 'rub'); this.rim = patch(new THREE.MeshStandardMaterial({ color: 0x74777d, roughness: 0.36, metalness: 0.75 }));
+    this.side = {}; for (const k in TYRES) { const t = tyreTex(TYRES[k].col), m = x => patch(new THREE.MeshStandardMaterial({ map: x, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1 })); this.side[k] = [m(t), ...SMEAR.map(a => m(spinTex(t, a)))]; } this.teams = {}; this.visor = patch(new THREE.MeshStandardMaterial({ color: 0x1a0d05, roughness: 0.08, metalness: 0.9 })); this.suit = patch(new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 0.9 }));
     this.nums = {}; const st = this.shadowTex = shadowTex(); this.shadowMat = new THREE.MeshBasicMaterial({ map: st, blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false }); this.shadowGeo = new THREE.PlaneGeometry(2.55, 6.1).rotateX(-Math.PI / 2).translate(0, 0.012, 0.22);
   }
   paint(t) {
@@ -121,13 +132,14 @@ export class CarView {
     // luz trasera
     this.rain = new THREE.MeshBasicMaterial({ color: 0x200000 }); const rl = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.02), this.rain); rl.position.set(0, 0.31, -2.47); body.add(rl); this.rainE = both(s => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.18, 0.012), this.rain); m.position.set(s * 0.505, 0.76, -2.505); body.add(m); return m; });
     // ruedas
-    this.w = []; this.glow = new THREE.MeshBasicMaterial({ color: 0x000000 }); [[TWF, FA, 1], [-TWF, FA, 1], [TWR, RA, 0], [-TWR, RA, 0]].forEach(([x, z, fr]) => { const h = new THREE.Group(); h.position.set(x, WR, z); g.add(h); const sp_ = new THREE.Group(); h.add(sp_); const A = fr ? f.wf : f.wr, B = fr ? f.wfl : f.wrl; const hi = new THREE.Group(), lo = new THREE.Group(); sp_.add(hi, lo); mk(A.tread, f.rubber, hi); const s1 = mk(A.side, f.side.M, hi, false); mk(A.rim, f.rim, hi, false); mk(B.tread, f.rubber, lo); const s2 = mk(B.side, f.side.M, lo, false); mk(B.rim, f.rim, lo, false); if (fr) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 6, 28).rotateY(Math.PI / 2), this.glow); d.position.x = -Math.sign(x) * 0.12; hi.add(d); const wl = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.2, 20, 1, true, 0.35, 0.9).rotateZ(Math.PI / 2).rotateX(-0.75), f.carbon); wl.position.x = -Math.sign(x) * 0.03; h.add(wl); } this.w.push({ h, sp: sp_, hi, lo, s1, s2, x, z }); });
+    this.w = []; this.glow = new THREE.MeshBasicMaterial({ color: 0x000000 }); [[TWF, FA, 1], [-TWF, FA, 1], [TWR, RA, 0], [-TWR, RA, 0]].forEach(([x, z, fr]) => { let wl = null; const h = new THREE.Group(); h.position.set(x, WR, z); g.add(h); const sp_ = new THREE.Group(); h.add(sp_); const A = fr ? f.wf : f.wr, B = fr ? f.wfl : f.wrl; const hi = new THREE.Group(), lo = new THREE.Group(); sp_.add(hi, lo); mk(A.tread, f.rubber, hi); const s1 = mk(A.side, f.side.M[0], hi, false), rm = mk(A.rim, f.rim, hi, false); mk(B.tread, f.rubber, lo); const s2 = mk(B.side, f.side.M[0], lo, false); mk(B.rim, f.rim, lo, false); if (fr) { const d = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 6, 28).rotateY(Math.PI / 2), this.glow); d.position.x = -Math.sign(x) * 0.12; hi.add(d); wl = new THREE.Mesh(f.winglet[x > 0 ? 0 : 1], f.carbon); h.add(wl); } this.w.push({ h, sp: sp_, hi, lo, s1, s2, x, z, rm, A, wl, lv: -1 }); });
     this.sh = new THREE.Mesh(f.shadowGeo, f.shadowMat); this.sh.renderOrder = 1; g.add(this.sh); this.tyre = null; this.drs = 0;
   }
   update(dt, cam, cockpit) {
     const c = this.c, g = this.g; g.visible = !c.gone; if (c.gone) return; g.position.set(c.x, c.y, c.z); g.rotation.set(c.roadPitch, c.psi, c.roadRoll, 'YXZ'); const b = this.body; b.position.y = 0.005 + clamp(c.heave, -0.035, 0.05); b.rotation.set(clamp(c.pitch, -0.03, 0.03), 0, clamp(c.roll, -0.04, 0.04));
-    const d = cam.position.distanceTo(g.position), hi = d < (c.me ? 90 : 38); this.H.visible = hi; this.L.visible = !hi; for (const w of this.w) { w.hi.visible = hi; w.lo.visible = !hi; }
-    if (c.tyre !== this.tyre) { this.tyre = c.tyre; for (const w of this.w) w.s1.material = w.s2.material = this.f.side[c.tyre]; }
+    const d = cam.position.distanceTo(g.position), hi = d < (c.me ? 90 : 38); this.H.visible = hi; this.L.visible = !hi; for (const w of this.w) { w.hi.visible = hi; w.lo.visible = !hi; if (w.wl) w.wl.visible = hi; }
+    // Giro: cuanto más rápido, más barrido el flanco. Sin esto las letras y los rayos parpadean o parecen girar al revés
+    const lv = c.v < 5 ? 0 : c.v < 13 ? 1 : c.v < 28 ? 2 : 3; this.w.forEach((w, i) => { const l = c.lock && c.lock[i] > 0.6 ? 0 : lv; if (w.lv === l && this.tyre === c.tyre) return; w.lv = l; w.s1.material = w.s2.material = this.f.side[c.tyre][l]; w.rm.geometry = l > 1 ? w.A.rimF : w.A.rim; }); this.tyre = c.tyre;
     this.w.forEach((w, i) => { w.h.rotation.y = i < 2 ? c.delta : 0; w.sp.rotation.x = c.lock && c.lock[i] > 0.6 ? w.sp.rotation.x : c.spin; const k = c.bump * 0.02 * (Math.random() - 0.5); w.h.position.y = WR + k; });
     this.drs = lerp(this.drs, c.drs ? 1 : 0, Math.min(1, dt * 14)); this.flap.rotation.x = -this.drs * 0.62; this.flap.position.y = 0.872 + this.drs * 0.03;
     const on = (U.uWet.value > 0.15 || (c.brk > 0.3 && c.v > 10) || c.pit) && Math.sin(performance.now() * 0.022 + c.id) > (U.uWet.value > 0.15 ? -0.2 : 0.2); this.rain.color.setRGB(on ? 9 : 0.08, on ? 0.18 : 0.002, on ? 0.1 : 0.002);
