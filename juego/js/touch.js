@@ -14,7 +14,7 @@ export class Touch {
     this.place = x => { const z = zone.getBoundingClientRect(), w = stick.offsetWidth / 2; stick.style.left = clamp(x - z.left, w + 4, Math.max(w + 4, z.width - w * 0.6)) + 'px'; };
     zone.addEventListener('pointerdown', e => { if (id != null) return; id = e.pointerId; zone.setPointerCapture(id); x0 = e.clientX; if (this.mode === 'wheel') { this.place(x0); stick.classList.add('on'); } move(e); });
     zone.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-    const end = e => { if (e && e.pointerId !== id) return; id = null; t.l = t.r = 0; if (this.mode === 'wheel') t.steer = 0; knob.style.transform = ''; stick.style.left = ''; stick.classList.remove('on'); $('arL').classList.remove('on'); $('arR').classList.remove('on'); };
+    const end = e => { if (e && e.pointerId !== id) return; id = null; t.l = t.r = 0; t.steer = null; knob.style.transform = ''; stick.style.left = ''; stick.classList.remove('on'); $('arL').classList.remove('on'); $('arR').classList.remove('on'); };
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, end);
     // Pedales: el pulgar puede pasar de uno a otro sin levantarse
     const peds = $('peds'), P = new Map(), els = { gas: $('tGas'), brk: $('tBrk') };
@@ -26,7 +26,7 @@ export class Touch {
     document.querySelectorAll('[data-a]').forEach(el => el.addEventListener('pointerdown', e => { e.preventDefault(); input.press(el.dataset.a); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 140); }));
     this.release = () => { P.clear(); sync(); id = null; end(); t.boost = 0; };
   }
-  setMode(m) { this.mode = m; this.release(); this.input.t.steer = m === 'wheel' ? 0 : null; $('steer').classList.toggle('arrows', m === 'arrows'); }
+  setMode(m) { this.mode = m; this.input.t.wheel = m === 'wheel'; this.release(); $('steer').classList.toggle('arrows', m === 'arrows'); }
   // Muestra solo los botones que sirven en este momento
   update(race, S) {
     const c = race.me, r = race.mode === 'race', stuck = race.state !== 'grid' && !c.pit && !c.fin && c.v < 6; this.stuck = stuck ? (this.stuck || 0) + 1 : 0; const show = (i, v) => { const e = $(i); if (e.hidden === !!v) e.hidden = !v; };
